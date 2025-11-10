@@ -182,6 +182,8 @@ const (
 	DriverInstallDirCtrPathEnvName = "DRIVER_INSTALL_DIR_CTR_PATH"
 )
 
+var withoutKernelVersionDriver = os.Getenv("WITHOUT_KERNEL_VERSION_DRIVER") == "true"
+
 // ContainerProbe defines container probe types
 type ContainerProbe string
 
@@ -3030,13 +3032,19 @@ func resolveDriverTag(n ClusterPolicyController, driverSpec interface{}) (string
 			if spec.Repository == "" && spec.Version == "" {
 				if spec.Image != "" {
 					// this is useful for tools like kbld(carvel) which will just specify driver.image param as path:version
-					image = spec.Image + "-" + n.currentKernelVersion
+					image = spec.Image
+					if !withoutKernelVersionDriver {
+						image += "-" + n.currentKernelVersion
+					}
 				} else {
 					return "", fmt.Errorf("unable to resolve driver image path for pre-compiled drivers, driver.repository, driver.image and driver.version have to be specified in the ClusterPolicy")
 				}
 			} else {
 				// use per kernel version tag
-				image = spec.Repository + "/" + spec.Image + ":" + spec.Version + "-" + n.currentKernelVersion
+				image = spec.Repository + "/" + spec.Image + ":" + spec.Version
+				if !withoutKernelVersionDriver {
+					image += "-" + n.currentKernelVersion
+				}
 			}
 		} else {
 			image, err = gpuv1.ImagePath(spec)

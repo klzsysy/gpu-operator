@@ -14,7 +14,12 @@
 
 ARG GOLANG_VERSION=x.x.x
 
-FROM nvcr.io/nvidia/cuda:13.0.1-base-ubi9 as builder
+FROM nvcr.io/nvidia/cuda:12.8.1-base-rockylinux9 as builder
+
+RUN sed -e 's|^mirrorlist=|#mirrorlist=|g' \
+         -e 's|^#baseurl=http://dl.rockylinux.org/$contentdir|baseurl=https://mirror.nju.edu.cn/rocky|g' \
+         -i.bak \
+         /etc/yum.repos.d/rocky*.repo
 
 RUN dnf install -y wget make git gcc
 
@@ -55,7 +60,7 @@ ARG VERSION="unknown"
 ARG GIT_COMMIT="unknown"
 RUN make gpu-operator
 
-FROM nvcr.io/nvidia/cuda:13.0.1-base-ubi9
+FROM nvcr.io/nvidia/cuda:12.8.1-base-rockylinux9
 
 # Remove CUDA libs(compat etc) in favor of libs installed by the NVIDIA driver
 RUN dnf remove -y cuda-*
